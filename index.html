@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mr. Boylee Cloudinary</title>
+  <style>
+    :root {
+      --bg: #0d0d0f;
+      --card: #16161a;
+      --border: #2a2a32;
+      --gold: #d4af37;
+      --gold-hover: #e5c158;
+      --text: #f4f4f6;
+      --muted: #9a9aa6;
+      --success: #22c55e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 20px; display: flex; justify-content: center; }
+    .container { width: 100%; max-width: 480px; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+    h1 { font-size: 1.25rem; letter-spacing: 0.5px; color: var(--gold); }
+    .badge { font-size: 0.75rem; background: #222228; padding: 4px 8px; border-radius: 6px; color: var(--muted); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+    input[type="text"] {
+      width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: #0d0d0f; color: var(--text); font-size: 0.9rem; margin-bottom: 12px;
+    }
+    .drop-zone {
+      border: 2px dashed var(--border); border-radius: 10px; padding: 30px 16px;
+      text-align: center; cursor: pointer; transition: 0.2s; margin-bottom: 14px;
+    }
+    .drop-zone:hover, .drop-zone.dragover { border-color: var(--gold); background: rgba(212, 175, 55, 0.05); }
+    .drop-zone p { font-size: 0.9rem; color: var(--muted); }
+    .drop-zone strong { color: var(--gold); }
+    button {
+      width: 100%; padding: 12px; border: none; border-radius: 8px; font-weight: 600;
+      font-size: 0.95rem; cursor: pointer; transition: 0.2s;
+    }
+    .btn-primary { background: var(--gold); color: #0d0d0f; }
+    .btn-primary:hover { background: var(--gold-hover); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-secondary { background: #24242c; color: var(--text); margin-top: 8px; font-size: 0.85rem; padding: 8px; }
+    .preview-box { margin-top: 14px; text-align: center; display: none; }
+    .preview-box img, .preview-box video { max-width: 100%; max-height: 240px; border-radius: 8px; border: 1px solid var(--border); }
+    .result-box { display: none; margin-top: 16px; }
+    .url-row { display: flex; gap: 8px; }
+    .url-row input { margin-bottom: 0; font-family: monospace; font-size: 0.8rem; }
+    .btn-copy { width: auto; padding: 0 16px; background: var(--success); color: #0d0d0f; white-space: nowrap; }
+    .history-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.8rem; }
+    .history-item:last-child { border-bottom: none; }
+    .history-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 70%; color: var(--muted); }
+    .mini-copy { width: auto; padding: 4px 10px; font-size: 0.75rem; background: #24242c; color: var(--gold); }
+    details summary { cursor: pointer; font-size: 0.85rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>MR. BOYLEE CLOUDINARY</h1>
+      <span class="badge">Store Uploader</span>
+    </header>
+
+    <!-- Config (Saved locally on your device) -->
+    <div class="card">
+      <details id="configDetails" open>
+        <summary>⚙️ Cloudinary Credentials (Saved on Device)</summary>
+        <div style="margin-top: 12px;">
+          <label>Cloud Name</label>
+          <input type="text" id="cloudName" placeholder="e.g. dxyz123abc" />
+          <label>Unsigned Upload Preset</label>
+          <input type="text" id="uploadPreset" placeholder="e.g. mr_boylee_unsigned" />
+          <button class="btn-secondary" onclick="saveConfig()">Save Credentials</button>
+        </div>
+      </details>
+    </div>
+
+    <!-- Upload Area -->
+    <div class="card">
+      <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+        <p>Tap to select or drop <strong>Image / Video</strong></p>
+        <p style="font-size: 0.75rem; margin-top: 4px;">JPG, PNG, WEBP, MP4, MOV</p>
+      </div>
+      <input type="file" id="fileInput" accept="image/*,video/*" hidden />
+
+      <div class="preview-box" id="previewBox"></div>
+
+      <button class="btn-primary" id="uploadBtn" onclick="uploadFile()" disabled>Upload & Get Direct URL</button>
+
+      <div class="result-box" id="resultBox">
+        <label style="color: var(--success);">✔ Direct Store URL Ready:</label>
+        <div class="url-row">
+          <input type="text" id="resultUrl" readonly />
+          <button class="btn-copy" id="copyBtn" onclick="copyUrl()">Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Uploads -->
+    <div class="card" id="historyCard" style="display: none;">
+      <label>Recent Uploads (This Device)</label>
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <script>
+    const cloudInput = document.getElementById('cloudName');
+    const presetInput = document.getElementById('uploadPreset');
+    const fileInput = document.getElementById('fileInput');
+    const dropZone = document.getElementById('dropZone');
+    const previewBox = document.getElementById('previewBox');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const resultBox = document.getElementById('resultBox');
+    const resultUrl = document.getElementById('resultUrl');
+
+    let selectedFile = null;
+
+    // Load saved credentials & history
+    window.onload = () => {
+      const savedCloud = localStorage.getItem('mb_cloud_name');
+      const savedPreset = localStorage.getItem('mb_upload_preset');
+      if (savedCloud && savedPreset) {
+        cloudInput.value = savedCloud;
+        presetInput.value = savedPreset;
+        document.getElementById('configDetails').removeAttribute('open');
+      }
+      renderHistory();
+    };
+
+    function saveConfig() {
+      localStorage.setItem('mb_cloud_name', cloudInput.value.trim());
+      localStorage.setItem('mb_upload_preset', presetInput.value.trim());
+      document.getElementById('configDetails').removeAttribute('open');
+      alert('Credentials saved to this browser!');
+    }
+
+    // Drag & Drop handlers
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+    });
+
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files.length) handleFile(fileInput.files[0]);
+    });
+
+    function handleFile(file) {
+      selectedFile = file;
+      resultBox.style.display = 'none';
+      previewBox.style.display = 'block';
+      previewBox.innerHTML = '';
+
+      const url = URL.createObjectURL(file);
+      if (file.type.startsWith('video/')) {
+        previewBox.innerHTML = `<video src="${url}" controls></video>`;
+      } else {
+        previewBox.innerHTML = `<img src="${url}" alt="Preview" />`;
+      }
+      uploadBtn.disabled = false;
+      uploadBtn.innerText = `Upload "${file.name.slice(0, 20)}..."`;
+    }
+
+    async function uploadFile() {
+      const cloudName = cloudInput.value.trim();
+      const uploadPreset = presetInput.value.trim();
+
+      if (!cloudName || !uploadPreset) {
+        alert('Enter your Cloud Name and Unsigned Upload Preset first.');
+        document.getElementById('configDetails').setAttribute('open', '');
+        return;
+      }
+      if (!selectedFile) return;
+
+      uploadBtn.disabled = true;
+      uploadBtn.innerText = 'Uploading to Cloudinary...';
+
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+      formData.append('upload_preset', uploadPreset);
+
+      try {
+        // 'auto' endpoint handles both images and videos seamlessly
+        const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`, {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+
+        if (data.secure_url) {
+          // Inject f_auto,q_auto for fast store loading on images
+          let finalUrl = data.secure_url;
+          if (data.resource_type === 'image') {
+            finalUrl = finalUrl.replace('/upload/', '/upload/f_auto,q_auto/');
+          }
+          resultUrl.value = finalUrl;
+          resultBox.style.display = 'block';
+          saveToHistory(selectedFile.name, finalUrl);
+        } else {
+          alert('Upload error: ' + (data.error?.message || 'Unknown error'));
+        }
+      } catch (err) {
+        alert('Network error: ' + err.message);
+      } finally {
+        uploadBtn.disabled = false;
+        uploadBtn.innerText = 'Upload & Get Direct URL';
+      }
+    }
+
+    function copyUrl() {
+      navigator.clipboard.writeText(resultUrl.value);
+      const copyBtn = document.getElementById('copyBtn');
+      copyBtn.innerText = 'Copied!';
+      setTimeout(() => copyBtn.innerText = 'Copy', 2000);
+    }
+
+    function saveToHistory(name, url) {
+      let history = JSON.parse(localStorage.getItem('mb_upload_history') || '[]');
+      history.unshift({ name, url });
+      history = history.slice(0, 8);
+      localStorage.setItem('mb_upload_history', JSON.stringify(history));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const history = JSON.parse(localStorage.getItem('mb_upload_history') || '[]');
+      const card = document.getElementById('historyCard');
+      const list = document.getElementById('historyList');
+      if (!history.length) return;
+
+      card.style.display = 'block';
+      list.innerHTML = history.map(item => `
+        <div class="history-item">
+          <span title="${item.url}">${item.name}</span>
+          <button class="mini-copy" onclick="navigator.clipboard.writeText('${item.url}'); this.innerText='Copied!'; setTimeout(()=>this.innerText='Copy URL', 1500)">Copy URL</button>
+        </div>
+      `).join('');
+    }
+  </script>
+</body>
+</html>
