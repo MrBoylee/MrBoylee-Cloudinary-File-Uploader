@@ -4,7 +4,7 @@ A lightweight web application designed to upload store images and videos on the 
 
 ## 🚀 Live Demo & Access
 Access the live application directly:
-👉 **(https://mrboylee.github.io/MrBoylee-Cloudinary-File-Uploader/)**
+👉 **https://mrboylee.github.io/MrBoylee-Cloudinary-File-Uploader/**
 
 ## 💡 Features
 - **Seamless Uploads:** Quickly upload images and videos from your device.
