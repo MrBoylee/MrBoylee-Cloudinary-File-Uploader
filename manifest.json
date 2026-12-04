@@ -1,6 +1,6 @@
 {
   "name": "Mr Boylee Cloudinary File Uploader",
-  "short_name": "MB Cloudinary",
+  "short_name": "MrBoylee Cloudinary",
   "description": "Upload store images and videos on the go and get direct Cloudinary URLs.",
   "start_url": "./index.html",
   "scope": "./",
