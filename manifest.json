@@ -1,5 +1,5 @@
 {
-  "name": "Mr Boylee Cloudinary",
+  "name": "Mr Boylee Cloudinary File Uploader",
   "short_name": "MB Cloudinary",
   "description": "Upload store images and videos on the go and get direct Cloudinary URLs.",
   "start_url": "./index.html",
